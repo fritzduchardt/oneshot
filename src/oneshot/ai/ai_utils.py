@@ -37,7 +37,7 @@ async def complete(pattern_name: str, pattern_content: str, stdin: str, prompt: 
     if duration_seconds:
         tps = round(output_tokens / duration_seconds, 3)
         logging.info(f"Duration: {duration_seconds}s, TPS: {tps}")
-        metadata["duration"] = f"total: {duration_seconds}s, tpc: {tps}ks"
+        metadata["duration"] = f"total: {duration_seconds}s, tps: {tps}"
 
     return llm_resp, metadata
 
