@@ -19,8 +19,8 @@ from ..message_queue import q
 from ..pattern import pattern
 
 
-IMAGE_MODEL_NAME = os.getenv("IMAGE_MODEL", "gemini-3.1-flash-lite-image")
-IMAGE_PROMPT_MODEL_NAME = os.getenv("IMAGE_PROMPT_MODEL", "deepseek-v4-flash")
+IMAGE_MODEL_NAME = os.getenv("IMAGE_MODEL", "gemini-nano-banana-3")
+IMAGE_PROMPT_MODEL_NAME = os.getenv("IMAGE_PROMPT_MODEL", "gemini-3-5-flash-lite")
 
 _image_executor = ThreadPoolExecutor(max_workers=4)
 
