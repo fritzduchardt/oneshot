@@ -20,7 +20,7 @@ from ..pattern import pattern
 
 
 IMAGE_MODEL_NAME = os.getenv("IMAGE_MODEL", "gemini-nano-banana-3")
-IMAGE_PROMPT_MODEL_NAME = os.getenv("IMAGE_PROMPT_MODEL", "gemini-3-5-flash-lite")
+IMAGE_PROMPT_MODEL_NAME = os.getenv("IMAGE_PROMPT_MODEL", "gemini-3.5-flash-lite")
 
 _image_executor = ThreadPoolExecutor(max_workers=4)
 
