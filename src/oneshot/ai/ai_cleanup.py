@@ -1,3 +1,5 @@
+import json
+import logging
 import re
 
 _TICKS_WITH_LANGUAGE_IDENTIFIER = re.compile(r"^```[a-zA-Z]*\n")
@@ -13,7 +15,6 @@ def clean_llm_response(response: str | None) -> str:
     if not text:
         return ""
 
-    # squirrel away filename
     text, filename = _remove_filename_lines(text)
     # starting backticks
     if _TICKS_WITH_LANGUAGE_IDENTIFIER.match(text):
@@ -28,12 +29,8 @@ def clean_llm_response(response: str | None) -> str:
         text = text[:-1].strip()
     if text.startswith("[ [") or text.startswith("[["):
         text = text[:-1].strip()
-    if text.startswith("[") or text.endswith("]"):
-        if not text.startswith("["):
-            text = f"[{text}"
-        if not text.endswith("]"):
-            text = f"{text}]"
 
+    text = _try_fix_json(text)
     return f"{filename}{text.strip()}"
 
 
@@ -48,3 +45,16 @@ def _remove_filename_lines(text: str) -> tuple[str, str]:
             continue
         res.append(line)
     return "\n".join(res).strip(), filename
+
+
+def _try_fix_json(text: str) -> str:
+    """Fix json on text that starts with [ but does not end with it by adding extra ] at end and trying to convert to json."""
+    stripped_text = text.strip()
+    if stripped_text.startswith("[") and not stripped_text.endswith("]"):
+        candidate = f"{stripped_text}]"
+        try:
+            json.loads(candidate)
+            return candidate
+        except json.JSONDecodeError:
+            return text
+    return text
