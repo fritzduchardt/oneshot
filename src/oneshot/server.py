@@ -91,7 +91,7 @@ async def stream():
 
 @app.post("/notify")
 async def notify(body: NotifyRequest):
-    logging.info(f"Receive notification: {body.type}")
+    logging.debug(f"Receive notification: {body.type}")
     data = {
         "message": body.markdown,
         "type": body.type,
