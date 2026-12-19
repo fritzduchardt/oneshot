@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import shutil
@@ -23,9 +24,7 @@ def get_pattern(path: str, pattern: str) -> str | None:
 
 
 async def grep_pattern(path: str, term: str) -> str:
-    # Check for exact match
-    # Use asyncio.to_thread for filesystem calls that can't be made async
-    import asyncio
+    term = term.lower()
     dirs = await asyncio.to_thread(lambda: [i.name for i in Path(path).iterdir()])
     if any(term == d for d in dirs):
         return term
