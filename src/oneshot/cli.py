@@ -38,7 +38,7 @@ oneshot.add_typer(tokens_grp, name="tokens")
 
 @oneshot.command(name="shoot")
 def shoot_cmd(
-    pattern_name: str = typer.Option("general", "--pattern", "-p", help="Predefined prompt pattern"),
+    pattern_name: str = typer.Option("general_all", "--pattern", "-p", help="Predefined prompt pattern"),
     pattern_dir: str = typer.Option(
         "",
         "--pattern-dir",

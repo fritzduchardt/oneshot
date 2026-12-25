@@ -139,7 +139,7 @@ async def completion(body: CompletionRequest):
             logging.info(f"Weaviate found pattern: {resp[0].properties.get('path')}")
             pattern_name = Path(resp[0].properties["path"]).parent.name
         else:
-            pattern_name = "general"
+            pattern_name = "general_all"
 
     try:
         pattern_content = pattern.get_pattern(pattern_dir, pattern_name)
@@ -212,7 +212,7 @@ async def _grep_pattern(pattern_dir: str | Any, pattern_name: str, prompt: str) 
             term = prompt.strip()
         if not (pattern_name := await pattern.grep_pattern(pattern_dir, term)):
             logging.info("Grep pattern not found")
-            pattern_name = "general"
+            pattern_name = "general_all"
     return pattern_name, prompt
 
 

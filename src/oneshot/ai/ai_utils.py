@@ -77,18 +77,18 @@ def list_models() -> list[str]:
     models = []
     models.extend(openai_utils.list_models())
     models.extend(anthropic.list_models())
-    models.extend(xai_utils.list_models())
+    # models.extend(xai_utils.list_models())
     models.extend(gemini_utils.list_models())
-    models.extend(deepseek_utils.list_models())
-    models.extend(openrouter_utils.list_models())
-    models.extend(nvidia_utils.list_models())
+    # models.extend(deepseek_utils.list_models())
+    # models.extend(openrouter_utils.list_models())
+    # models.extend(nvidia_utils.list_models())
     filter_prefixes = [
         "gpt-5",
-        "claude",
+        "claude-",
         "grok-4",
-        "gemini-3",
+        "gemini-flash-latest",
+        "gemini-flash-lite-latest",
         "deepseek",
-        "inception",
         "openai",
     ]
     blacklisted_words = [
@@ -103,23 +103,31 @@ def list_models() -> list[str]:
         "-nano",
         "2025",
         "2026",
-        "claude-opus-4",
-        "claude-opus-4",
-        "claude-sonnet-4",
+        "opus",
+        "haiku",
+        "sonnet",
+        "banana",
+        "omni",
+        "transcribe",
+        "tts",
+        "robotics",
+        "embedding",
+        "native",
+        "live",
+        "decision",
         "grok-4-1",
         "grok-4-2",
         "grok-4.3",
         "grok-4-0709",
         "gemini-3.1",
-        "gemini-3.5",
-        "gemini-3-",
+        "gemini-2",
         "video",
         "image",
     ]
 
     filtered_models = [m for m in models if m.strip().startswith(tuple(filter_prefixes))]
     filtered_models = [m for m in filtered_models if not any(word in m for word in blacklisted_words)]
-    return models
+    return filtered_models
 
 
 def count_tokens(text: str) -> int:
