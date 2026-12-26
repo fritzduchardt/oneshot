@@ -86,8 +86,8 @@ def list_models() -> list[str]:
         "gpt-6",
         "claude-",
         "grok-4",
-        "gemini-flash-latest",
-        "gemini-flash-lite-latest",
+        "gemini-3",
+        "gemini-4",
         "deepseek",
         "openai",
     ]
