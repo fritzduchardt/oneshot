@@ -3,8 +3,6 @@ import logging
 import os
 import warnings
 
-from langchain_nvidia_ai_endpoints import ChatNVIDIA
-
 warnings.filterwarnings(
     "ignore",
     message=r".*Core Pydantic V1 functionality isn't compatible with Python 3\.14 or greater.*",
@@ -18,10 +16,6 @@ from langchain.agents import create_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.callbacks import CallbackContext
 from langchain.chat_models import init_chat_model, BaseChatModel
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_deepseek import ChatDeepSeek
-from langchain_anthropic import ChatAnthropic
-from langchain_openai import ChatOpenAI
 from . import ai_utils
 from ..message_queue import q
 
@@ -81,7 +75,7 @@ client = MultiServerMCPClient(
 
 async def call_ai(model: str, pattern: str, prompt: str) -> tuple[str, int, int]:
     logging.info("Calling AI without tools")
-    llm = _create_model(model, MAX_OUTPUT_TOKENS_CLI)
+    llm = _create_model(model)
     messages = _create_messages(pattern, prompt)
 
     _validate_token_count(llm, messages, MAX_INPUT_TOKENS_CLI)
@@ -102,7 +96,7 @@ async def call_ai(model: str, pattern: str, prompt: str) -> tuple[str, int, int]
 async def call_ai_with_tools(model: str, pattern: str, prompt: str) -> tuple[str, int, int]:
     try:
         available_tools = await _get_cached_tools()
-        llm = _create_model(model, MAX_OUTPUT_TOKENS_MCP)
+        llm = _create_model(model)
         messages = _create_messages(pattern, prompt)
 
         agent = create_agent(
@@ -129,7 +123,7 @@ async def call_ai_only_tools(model: str, pattern_content: str, prompt: str, tool
         available_tools = await _get_cached_tools()
         logging.info("Calling AI with tools only")
         logging.info(f"Available tools: {[tool.name for tool in available_tools]}")
-        llm = _create_model(model, MAX_OUTPUT_TOKENS_MCP)
+        llm = _create_model(model)
         # bind only the requested tool so the llm is forced to call it
         matching_tools = [tool for tool in available_tools if tool.name == tool_name]
         llm_with_tools = llm.bind_tools(matching_tools)
@@ -168,42 +162,13 @@ def _validate_token_count(llm, messages, token_count) -> None:
         )
 
 
-def _create_model(model: str, max_output_tokens: int) -> BaseChatModel:
-    ret: BaseChatModel
+def _create_model(model: str) -> BaseChatModel:
+    provider = "openai"
     if model.startswith("gemini"):
-        ret = ChatGoogleGenerativeAI(
-            model=model,
-            google_api_key=os.environ.get("GOOGLE_API_KEY"),
-        )
-    elif model.startswith("nvidia"):
-        ret = ChatNVIDIA(
-            model=model,
-            api_key=os.environ.get("NVIDIA_API_KEY"),
-            temperature=1,
-            top_p=0.95,
-            max_tokens=16384,
-            reasoning_budget=16384,
-            chat_template_kwargs={"enable_thinking":True},
-        )
+        provider = "google_genai"
     elif model.startswith("claude"):
-        ret = ChatAnthropic(
-            model=model,
-        )
-    elif model.startswith("deepseek"):
-        ret = ChatDeepSeek(
-            model=model,
-        )
-    # Added support for OpenRouter models
-    else:
-        ret = ChatOpenAI(
-            model=model,
-            api_key=os.environ.get("OPENROUTER_API_KEY"),
-            base_url="https://openrouter.ai/api/v1",
-        )
-        if max_output_tokens > 0:
-            ret.max_tokens = max_output_tokens
-
-    return ret
+        provider = "anthropic"
+    return init_chat_model(model, model_provider=provider)
 
 
 def _create_messages(pattern: str, prompt: str):

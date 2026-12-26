@@ -84,84 +84,19 @@ generate() {
 
 # configuration
 model_claude() {
-  export DEFAULT_MODEL=claude-sonnet-5
+  export DEFAULT_MODEL=claude-fable-5-2
 }
 
-model_claude_opus() {
-  export DEFAULT_MODEL=claude-opus-5
+model_openai() {
+  export DEFAULT_MODEL=gpt-6-astra
 }
 
-model_claude_fable() {
-  export DEFAULT_MODEL=claude-fable-5
+model_gemini() {
+  export DEFAULT_MODEL=gemini-flash-lite-latest
 }
-
-model_claude_haiku() {
-  export DEFAULT_MODEL=claude-haiku-5
-}
-
-model_gpt5_sol() {
-  export DEFAULT_MODEL=gpt-5.6-sol
-}
-
-model_gpt5_terra() {
-  export DEFAULT_MODEL=gpt-5.6-terra
-}
-
-model_gpt5_luna() {
-  export DEFAULT_MODEL=gpt-5.6-luna
-}
-
-model_gpt5_codex() {
-  export DEFAULT_MODEL=gpt-5-codex
-}
-
-model_grok_code() {
-  export DEFAULT_MODEL=grok-code-fast-1
-}
-
-model_grok() {
-  export DEFAULT_MODEL=grok-4-0709
-}
-
-model_gemini_flash() {
-  export DEFAULT_MODEL=gemini-3.5-flash-lite
-}
-
-model_gemini_pro() {
-  export DEFAULT_MODEL=gemini-3.1-pro-preview
-}
-
-model_deepseek_flash() {
-  export DEFAULT_MODEL=deepseek-v4-flash
-}
-
-model_deepseek_pro() {
-  export DEFAULT_MODEL=deepseek-v4-pro
-}
-
-model_openrouter_qwen() {
-  export DEFAULT_MODEL=qwen/qwen3.8-max-0902
-}
-
-model_openrouter_glm() {
-  export DEFAULT_MODEL=z-ai/glm-5.3-flash
-}
-
-model_openrouter_oss() {
-  export DEFAULT_MODEL=openai/gpt-oss-120b:nitro
-}
-
-model_openrouter_solar() {
-  export DEFAULT_MODEL=upstage/solar-pro4
-}
-
-model_openrouter_gpt_oss() {
-  export DEFAULT_MODEL=openai/gpt-oss-120b
-}
-
 
 model() {
-  echo $DEFAULT_MODEL
+  echo "$DEFAULT_MODEL"
 }
 
-model_gemini_flash
+model_gemini
