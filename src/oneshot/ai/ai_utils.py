@@ -83,7 +83,7 @@ def list_models() -> list[str]:
     # models.extend(openrouter_utils.list_models())
     # models.extend(nvidia_utils.list_models())
     filter_prefixes = [
-        "gpt-5",
+        "gpt-6",
         "claude-",
         "grok-4",
         "gemini-flash-latest",
@@ -123,11 +123,12 @@ def list_models() -> list[str]:
         "gemini-2",
         "video",
         "image",
+        "healthcare",
     ]
 
     filtered_models = [m for m in models if m.strip().startswith(tuple(filter_prefixes))]
     filtered_models = [m for m in filtered_models if not any(word in m for word in blacklisted_words)]
-    return models
+    return filtered_models
 
 
 def count_tokens(text: str) -> int:
