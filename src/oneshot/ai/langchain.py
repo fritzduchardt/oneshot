@@ -1,7 +1,10 @@
-import json
 import logging
 import os
 import warnings
+
+from langchain import messages, agents
+
+from ..utils import tavily
 
 warnings.filterwarnings(
     "ignore",
@@ -12,11 +15,9 @@ warnings.filterwarnings(
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("google_genai.models").setLevel(logging.ERROR)
 
-from langchain.agents import create_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.callbacks import CallbackContext
 from langchain.chat_models import init_chat_model, BaseChatModel
-from . import ai_utils
 from ..message_queue import q
 
 MAX_INPUT_TOKENS_MCP = 20000
@@ -72,66 +73,46 @@ client = MultiServerMCPClient(
     # ),
 )
 
+async def call_ai_with_websearch(model: str, pattern: str, prompt: str) -> tuple[str, int, int]:
+    try:
+        logging.info(f"Calling: {model} with web search")
+        model = _create_model(model)
+        msgs = _create_messages(prompt)
+        agent = _create_agent(model, pattern, tools=[tavily.web_search])
+        resp = agent.invoke(msgs) # noqa
+        return _evaluate_response(resp)
+    except Exception as e:
+        msg = f"Failed to call model with web search: {e}"
+        logging.error(msg, exc_info=True)
+        return msg, 0 , 0
+
 
 async def call_ai(model: str, pattern: str, prompt: str) -> tuple[str, int, int]:
-    logging.info("Calling AI without tools")
-    llm = _create_model(model)
-    messages = _create_messages(pattern, prompt)
-
-    _validate_token_count(llm, messages, MAX_INPUT_TOKENS_CLI)
-
     try:
-        response = await llm.ainvoke(messages)
+        logging.info("Calling AI without tools")
+        model = _create_model(model)
+        msgs = _create_messages(prompt)
+        agent = _create_agent(model, pattern)
+        response = await agent.ainvoke(msgs) # noqa
+        return _evaluate_response(response)
     except Exception as e:
         msg = f"Failed to call LLM: {e}"
         logging.error(msg, exc_info=True)
         return msg, 0 , 0
-    response_text = response.text.strip()
-    logging.info(f"Input tokens: {response.usage_metadata["input_tokens"]}")
-    logging.info(f"Output tokens: {response.usage_metadata["output_tokens"]}")
-    logging.debug(f"Clean LLM response:\n{response_text}")
-    return response_text, response.usage_metadata['input_tokens'], response.usage_metadata['output_tokens']
 
 
-async def call_ai_with_tools(model: str, pattern: str, prompt: str) -> tuple[str, int, int]:
-    try:
-        available_tools = await _get_cached_tools()
-        llm = _create_model(model)
-        messages = _create_messages(pattern, prompt)
-
-        agent = create_agent(
-            model=llm,
-            tools=available_tools,
-        )
-
-        logging.info("Calling AI with tools")
-        logging.info(f"Available tools: {[tool.name for tool in available_tools]}")
-        # noinspection PyTypeChecker
-        response = await agent.ainvoke({"messages": messages})
-        last_message = response["messages"][-1]
-        logging.info(f"Input tokens: {last_message.usage_metadata["input_tokens"]}")
-        logging.info(f"Output tokens: {last_message.usage_metadata["output_tokens"]}")
-        text = last_message.text if last_message.text else last_message.content
-        return text, last_message.usage_metadata['input_tokens'], last_message.usage_metadata['output_tokens']
-    except Exception as e:
-        logging.exception(f"Failure to call MCP Server or LLM: {e}")
-        return "Failed on call to MCP Server and / or LLM. Check logs", -1, -1
-
-
-async def call_ai_only_tools(model: str, pattern_content: str, prompt: str, tool_name: str) -> str | None:
+async def call_ai_only_tools(model: str, prompt: str, tool_name: str) -> str | None:
     try:
         available_tools = await _get_cached_tools()
         logging.info("Calling AI with tools only")
         logging.info(f"Available tools: {[tool.name for tool in available_tools]}")
-        llm = _create_model(model)
-        # bind only the requested tool so the llm is forced to call it
+        model = _create_model(model)
+        # bind only the requested tool so the model is forced to call it
         matching_tools = [tool for tool in available_tools if tool.name == tool_name]
-        llm_with_tools = llm.bind_tools(matching_tools)
-        messages = _create_messages(pattern_content, f"Use tool call to: {tool_name} in order to: {prompt}")
-
-        response = await llm_with_tools.ainvoke(messages)
-        logging.info(f"Input tokens: {response.usage_metadata["input_tokens"]}")
-        logging.info(f"Output tokens: {response.usage_metadata["output_tokens"]}")
+        llm_with_tools = model.bind_tools(matching_tools)
+        msg = _create_messages(f"Use tool call to: {tool_name} in order to: {prompt}")
+        response = await llm_with_tools.ainvoke(msg)
+        _evaluate_response(response) # noqa
         for call in response.tool_calls:
             for tool in matching_tools:
                 if tool.name == tool_name:
@@ -139,27 +120,39 @@ async def call_ai_only_tools(model: str, pattern_content: str, prompt: str, tool
                     return str(result)
         return f"Tool not found: {tool_name}"
     except BaseException as e:
-        logging.exception(f"Failure to call MCP Server or LLM: {e}")
+        logging.error(f"Failure to call MCP Server or LLM: {e}", exc_info=True)
         return f"Failed on call to MCP Server and / or LLM: {e}"
 
 
-def _validate_token_count(llm, messages, token_count) -> None:
-    estimated_tokens = None
+async def call_ai_with_tools(model: str, pattern: str, prompt: str) -> tuple[str, int, int]:
+    try:
+        remote_tools = await _get_cached_tools()
+        all_tools = tavily.web_search + remote_tools
+        model = _create_model(model)
+        msgs = _create_messages(prompt)
+        agent = _create_agent(model, pattern, all_tools)
+        logging.info(f"Run with tools: {[tool.name for tool in all_tools]}")
+        response = await agent.ainvoke(msgs) # noqa
+        return _evaluate_response(response)
+    except Exception as e:
+        logging.error(f"Failure to call MCP Server", exc_info=True)
+        return f"Failed on call to MCP Server and / or LLM. Check logs: {e}", -1, -1
 
-    if hasattr(llm, "get_num_tokens_from_messages"):
-        try:
-            estimated_tokens = llm.get_num_tokens_from_messages(messages)
-        except Exception:
-            estimated_tokens = None
 
-    if estimated_tokens is None:
-        estimated_tokens = ai_utils.count_tokens(json.dumps(messages))
+def _create_agent(model: BaseChatModel, pattern: str, tools = None):
+    return agents.create_agent(model=model, system_prompt=pattern, tools=tools)
 
-    logging.info(f"Estimated tokens: {estimated_tokens}")
-    if estimated_tokens > token_count:
-        raise ValueError(
-            f"Interrupting before execution: estimated input tokens {estimated_tokens} exceed limit {token_count}."
-        )
+
+def _evaluate_response(response) -> tuple[str, int, int]:
+    last_message = response["messages"][-1]
+    response_text = last_message.content[-1]["text"].strip()
+    usage_metadata = last_message.usage_metadata
+    input_tokens = usage_metadata["input_tokens"]
+    logging.info(f"Input tokens: {input_tokens}")
+    output_tokens = usage_metadata["output_tokens"]
+    logging.info(f"Output tokens: {output_tokens}")
+    logging.debug(f"Raw response:\n{response_text}")
+    return response_text, input_tokens, output_tokens
 
 
 def _create_model(model: str) -> BaseChatModel:
@@ -171,14 +164,9 @@ def _create_model(model: str) -> BaseChatModel:
     return init_chat_model(model, model_provider=provider)
 
 
-def _create_messages(pattern: str, prompt: str):
-    return [
-        {
-            "role": "system",
-            "content": pattern,
-        },
-        {
-            "role": "user",
-            "content": prompt,
-        },
-    ]
+def _create_messages(prompt: str) -> dict:
+    return {
+        "messages": [
+            messages.HumanMessage(prompt),
+        ]
+    }

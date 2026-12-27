@@ -16,7 +16,7 @@ from . import deepseek_utils, gemini_utils, openai_utils, openrouter_utils, xai_
 from . import langchain as lc
 from ..pattern import pattern as p
 
-logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 
 async def complete(pattern_name: str, pattern_content: str, stdin: str, prompt: str, model: str, with_mcp: bool, weaviate_host: str, weaviate_port: int, weaviate_grpc_host: str, weaviate_grpc_port: int) -> tuple[str, dict]:
@@ -31,13 +31,15 @@ async def complete(pattern_name: str, pattern_content: str, stdin: str, prompt: 
         llm_resp, input_tokens, output_tokens = await lc.call_ai_with_tools(model, p.create_complete_pattern(model, pattern_name, pattern_content), p.create_complete_prompt(prompt, stdin))
         metadata["mcp"] = "true"
     else:
-        llm_resp, input_tokens, output_tokens = await lc.call_ai(model, p.create_complete_pattern(model, pattern_name, pattern_content), p.create_complete_prompt(prompt, stdin))
+        llm_resp, input_tokens, output_tokens = await lc.call_ai_with_websearch(model, p.create_complete_pattern(model, pattern_name, pattern_content), p.create_complete_prompt(prompt, stdin))
 
     duration_seconds = (datetime.now() - before).seconds
     if duration_seconds:
         tps = round(output_tokens / duration_seconds, 3)
         logging.info(f"Duration: {duration_seconds}s, TPS: {tps}")
         metadata["duration"] = f"{duration_seconds}s"
+        metadata["input-tokens"] = str(input_tokens)
+        metadata["output-tokens"] = str(output_tokens)
         metadata["tps"] = str(tps)
 
     return llm_resp, metadata

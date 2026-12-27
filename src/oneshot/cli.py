@@ -27,6 +27,7 @@ logging.basicConfig(
 if not load_dotenv(os.getenv("OS_CONFIG_ENV_FILE")):
     logging.error("Failed to read env file.")
 
+
 oneshot = typer.Typer(help="Oneshot AI CLI", context_settings={"help_option_names": {"-h", "--help"}})
 # Groups
 patterns_grp = typer.Typer(help="Manage your pattern files")
